@@ -46,3 +46,16 @@ export interface ForecastData {
     country: string;
   };
 }
+
+export interface HourlyForecastData {
+  list: Array<{
+    dt: number;
+    main: {
+      temp: number;
+    };
+    weather: Array<{
+      icon: string;
+      description: string;
+    }>;
+  }>;
+}
