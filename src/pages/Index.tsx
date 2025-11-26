@@ -1,32 +1,72 @@
 import { useEffect } from "react";
-import { SearchBar } from "@/components/SearchBar";
+import { CityAutocomplete } from "@/components/CityAutocomplete";
 import { CurrentWeather } from "@/components/CurrentWeather";
 import { Forecast } from "@/components/Forecast";
+import { HourlyForecast } from "@/components/HourlyForecast";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { UnitToggle } from "@/components/UnitToggle";
+import { WidgetSettings } from "@/components/WidgetSettings";
 import { useWeather } from "@/hooks/useWeather";
+import { useWeatherSettings } from "@/contexts/WeatherContext";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, AlertCircle } from "lucide-react";
+import { getWeatherTheme } from "@/utils/weatherThemes";
 
 const Index = () => {
-  const { currentWeather, forecast, isLoading, error, fetchWeather } = useWeather();
+  const { currentWeather, forecast, hourlyForecast, isLoading, error, fetchWeather, fetchWeatherByCoords } = useWeather();
+  const { settings, saveLastCity } = useWeatherSettings();
 
-  // Load default city on mount
   useEffect(() => {
-    fetchWeather("London");
+    const lastCity = settings.lastCity || "London";
+    fetchWeather(lastCity, settings.units);
   }, []);
 
+  useEffect(() => {
+    if (currentWeather) {
+      saveLastCity(currentWeather.name);
+    }
+  }, [currentWeather]);
+
+  const handleSearch = (city: string) => {
+    fetchWeather(city, settings.units);
+  };
+
+  const handleLocationSelect = (lat: number, lon: number) => {
+    fetchWeatherByCoords(lat, lon, settings.units);
+  };
+
+  const weatherTheme = currentWeather
+    ? getWeatherTheme(currentWeather.weather[0].main, new Date().getHours() < 6 || new Date().getHours() > 18)
+    : null;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/20 to-background py-8 px-4">
+    <div
+      className={`min-h-screen py-8 px-4 transition-all duration-1000 ${
+        weatherTheme ? `bg-gradient-to-br ${weatherTheme.gradient}` : "bg-gradient-to-br from-background via-secondary/20 to-background"
+      }`}
+    >
       <div className="container mx-auto">
         <header className="text-center mb-8">
-          <h1 className="text-5xl font-bold mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-            Weather Dashboard
-          </h1>
-          <p className="text-muted-foreground">
+          <div className="flex justify-center items-center gap-4 mb-4">
+            <h1 className="text-5xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              Weather Dashboard
+            </h1>
+          </div>
+          <p className="text-muted-foreground mb-4">
             Get real-time weather information for any city
           </p>
+          <div className="flex justify-center items-center gap-2">
+            <ThemeToggle />
+            <UnitToggle />
+            <WidgetSettings />
+          </div>
         </header>
 
-        <SearchBar onSearch={fetchWeather} isLoading={isLoading} />
+        <CityAutocomplete
+          onSearch={handleSearch}
+          onLocationSelect={handleLocationSelect}
+          isLoading={isLoading}
+        />
 
         {/* Loading State */}
         {isLoading && (
@@ -49,6 +89,7 @@ const Index = () => {
         {!isLoading && !error && currentWeather && forecast && (
           <div className="space-y-6">
             <CurrentWeather data={currentWeather} />
+            {hourlyForecast && <HourlyForecast data={hourlyForecast.list} />}
             <Forecast data={forecast} />
           </div>
         )}

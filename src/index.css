@@ -37,6 +37,11 @@ All colors MUST be HSL.
     --ring: 217 91% 60%;
 
     --radius: 0.75rem;
+    
+    --weather-sunny: 43 96% 56%;
+    --weather-cloudy: 215 20% 65%;
+    --weather-rainy: 217 91% 60%;
+    --weather-night: 222 47% 11%;
 
     --sidebar-background: 0 0% 98%;
 

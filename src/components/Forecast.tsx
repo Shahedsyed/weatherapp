@@ -1,11 +1,13 @@
 import { ForecastData } from "@/types/weather";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useWeatherSettings } from "@/contexts/WeatherContext";
 
 interface ForecastProps {
   data: ForecastData;
 }
 
 export const Forecast = ({ data }: ForecastProps) => {
+  const { settings } = useWeatherSettings();
   // Get one forecast per day (around noon)
   const dailyForecasts = data.list.filter((item) => 
     item.dt_txt.includes("12:00:00")
@@ -32,6 +34,7 @@ export const Forecast = ({ data }: ForecastProps) => {
                 </div>
                 <div className="font-semibold">
                   {Math.round(forecast.main.temp_max)}° / {Math.round(forecast.main.temp_min)}°
+                  {settings.units === "metric" ? "C" : "F"}
                 </div>
               </div>
             );
