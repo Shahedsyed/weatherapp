@@ -24,32 +24,42 @@ import { Loader2, AlertCircle, RefreshCw, MapPin } from "lucide-react";
 import { getWeatherTheme } from "@/utils/weatherThemes";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getCurrentPosition, isGeolocationAvailable } from "@/utils/geolocation";
+import { toast } from "@/hooks/use-toast";
 
 const Index = () => {
   const { currentWeather, forecast, hourlyForecast, alerts, airQuality, isLoading, error, fetchWeather, fetchWeatherByCoords } = useWeather();
   const { settings, saveLastCity } = useWeatherSettings();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [currentCity, setCurrentCity] = useState<string>("");
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
 
   // Geo-location auto-detect on app open
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          fetchWeatherByCoords(position.coords.latitude, position.coords.longitude, settings.units);
-        },
-        () => {
+    const initializeLocation = async () => {
+      if (isGeolocationAvailable()) {
+        const result = await getCurrentPosition();
+        if (result.success && result.latitude && result.longitude) {
+          fetchWeatherByCoords(result.latitude, result.longitude, settings.units);
+        } else {
           // Fallback to last city or default
           const lastCity = settings.lastCity || "London";
           fetchWeather(lastCity, settings.units);
           setCurrentCity(lastCity);
+          if (result.error) {
+            // Only show error if user hasn't explicitly denied permission
+            // Don't show error on initial load to avoid annoying users
+            console.log("Location error:", result.error);
+          }
         }
-      );
-    } else {
-      const lastCity = settings.lastCity || "London";
-      fetchWeather(lastCity, settings.units);
-      setCurrentCity(lastCity);
-    }
+      } else {
+        const lastCity = settings.lastCity || "London";
+        fetchWeather(lastCity, settings.units);
+        setCurrentCity(lastCity);
+      }
+    };
+
+    initializeLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -124,20 +134,41 @@ const Index = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                if (navigator.geolocation) {
-                  navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                      handleLocationSelect(position.coords.latitude, position.coords.longitude);
-                    },
-                    () => {
-                      alert("Unable to get your location");
-                    }
-                  );
+              onClick={async () => {
+                if (!isGeolocationAvailable()) {
+                  toast({
+                    title: "Geolocation Not Supported",
+                    description: "Your browser doesn't support geolocation. Please search for a city manually.",
+                    variant: "destructive",
+                  });
+                  return;
                 }
+
+                setIsGettingLocation(true);
+                const result = await getCurrentPosition();
+
+                if (result.success && result.latitude && result.longitude) {
+                  handleLocationSelect(result.latitude, result.longitude);
+                  toast({
+                    title: "Location Found",
+                    description: "Weather data updated for your current location.",
+                  });
+                } else {
+                  toast({
+                    title: "Location Error",
+                    description: result.error || "Unable to get your location. Please try again or search for a city.",
+                    variant: "destructive",
+                  });
+                }
+                setIsGettingLocation(false);
               }}
+              disabled={isGettingLocation || isLoading}
             >
-              <MapPin className="h-4 w-4 mr-2" />
+              {isGettingLocation ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <MapPin className="h-4 w-4 mr-2" />
+              )}
               My Location
             </Button>
           </div>

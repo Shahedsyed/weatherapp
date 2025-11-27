@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, MapPin, Loader2 } from "lucide-react";
+import { Search, MapPin, Loader2, Star } from "lucide-react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
+import { useFavorites } from "@/hooks/useFavorites";
+import { toast } from "@/hooks/use-toast";
+import { getCurrentPosition, isGeolocationAvailable } from "@/utils/geolocation";
 
 interface City {
   id: number;
@@ -24,6 +27,8 @@ export const CityAutocomplete = ({ onSearch, onLocationSelect, isLoading }: City
   const [suggestions, setSuggestions] = useState<City[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const { isFavorite, addFavorite, removeFavorite } = useFavorites();
 
   useEffect(() => {
     const searchCities = async () => {
@@ -76,17 +81,56 @@ export const CityAutocomplete = ({ onSearch, onLocationSelect, isLoading }: City
     setShowSuggestions(false);
   };
 
-  const handleUseLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          onLocationSelect(position.coords.latitude, position.coords.longitude);
-        },
-        (error) => {
-          console.error("Error getting location:", error);
-        }
-      );
+  const handleFavoriteClick = (e: React.MouseEvent, suggestion: City) => {
+    e.stopPropagation();
+    const favorite = isFavorite(suggestion.name, suggestion.country);
+    if (favorite) {
+      removeFavorite(suggestion.name, suggestion.country);
+      toast({
+        title: "Removed from favorites",
+        description: `${suggestion.name}, ${suggestion.country} has been removed from your favorites.`,
+      });
+    } else {
+      addFavorite({
+        name: suggestion.name,
+        country: suggestion.country,
+        lat: suggestion.latitude,
+        lon: suggestion.longitude,
+      });
+      toast({
+        title: "Added to favorites",
+        description: `${suggestion.name}, ${suggestion.country} has been added to your favorites.`,
+      });
     }
+  };
+
+  const handleUseLocation = async () => {
+    if (!isGeolocationAvailable()) {
+      toast({
+        title: "Geolocation Not Supported",
+        description: "Your browser doesn't support geolocation. Please search for a city manually.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGettingLocation(true);
+    const result = await getCurrentPosition();
+
+    if (result.success && result.latitude && result.longitude) {
+      onLocationSelect(result.latitude, result.longitude);
+      toast({
+        title: "Location Found",
+        description: "Weather data updated for your current location.",
+      });
+    } else {
+      toast({
+        title: "Location Error",
+        description: result.error || "Unable to get your location. Please try again or search for a city.",
+        variant: "destructive",
+      });
+    }
+    setIsGettingLocation(false);
   };
 
   return (
@@ -110,24 +154,50 @@ export const CityAutocomplete = ({ onSearch, onLocationSelect, isLoading }: City
           )}
           {showSuggestions && suggestions.length > 0 && (
             <div className="absolute top-full mt-2 w-full bg-card border rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion.id}
-                  type="button"
-                  onClick={() => handleSuggestionClick(suggestion)}
-                  className="w-full px-4 py-3 text-left hover:bg-accent transition-colors flex items-center gap-2"
-                >
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                  <span>
-                    {suggestion.name}, {suggestion.country}
-                  </span>
-                </button>
-              ))}
+              {suggestions.map((suggestion) => {
+                const favorite = isFavorite(suggestion.name, suggestion.country);
+                return (
+                  <div
+                    key={suggestion.id}
+                    className="flex items-center justify-between px-4 py-3 hover:bg-accent transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSuggestionClick(suggestion)}
+                      className="flex items-center gap-2 flex-1 text-left"
+                    >
+                      <MapPin className="h-4 w-4 text-muted-foreground" />
+                      <span>
+                        {suggestion.name}, {suggestion.country}
+                      </span>
+                    </button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={cn("h-8 w-8", favorite ? "text-yellow-500 hover:text-yellow-600" : "")}
+                      onClick={(e) => handleFavoriteClick(e, suggestion)}
+                    >
+                      <Star className={cn("h-4 w-4", favorite ? "fill-current" : "")} />
+                    </Button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
-        <Button type="button" onClick={handleUseLocation} variant="outline" disabled={isLoading}>
-          <MapPin className="h-5 w-5" />
+        <Button 
+          type="button" 
+          onClick={handleUseLocation} 
+          variant="outline" 
+          disabled={isLoading || isGettingLocation}
+          title="Use current location"
+        >
+          {isGettingLocation ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
+          ) : (
+            <MapPin className="h-5 w-5" />
+          )}
         </Button>
         <Button type="submit" disabled={isLoading || !city.trim()}>
           <Search className="h-5 w-5" />
