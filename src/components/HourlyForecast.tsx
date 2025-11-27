@@ -19,12 +19,14 @@ interface HourlyForecastProps {
 
 export const HourlyForecast = ({ data }: HourlyForecastProps) => {
   const { settings } = useWeatherSettings();
+  
+  // Show all 24 hours (1-hour intervals)
   const hourlyData = data.slice(0, 24);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>24-Hour Forecast</CardTitle>
+        <CardTitle>1-Hour Forecast (24 Hours)</CardTitle>
       </CardHeader>
       <CardContent>
         <ScrollArea className="w-full">

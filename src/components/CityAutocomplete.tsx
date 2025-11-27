@@ -66,6 +66,7 @@ export const CityAutocomplete = ({ onSearch, onLocationSelect, isLoading }: City
     if (city.trim()) {
       onSearch(city.trim());
       setShowSuggestions(false);
+      setCity(""); // Clear input after search
     }
   };
 

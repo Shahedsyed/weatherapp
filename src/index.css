@@ -108,3 +108,121 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+/* Weather Animations */
+.rain-drop {
+  position: absolute;
+  width: 2px;
+  height: 20px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.2));
+  animation: rain-fall linear infinite;
+  top: -20px;
+}
+
+@keyframes rain-fall {
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+.snow-flake {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0.8;
+  animation: snow-fall linear infinite;
+  top: -10px;
+}
+
+@keyframes snow-fall {
+  to {
+    transform: translateY(100vh) translateX(20px);
+  }
+}
+
+.cloud {
+  position: absolute;
+  width: 100px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 50px;
+  top: 20%;
+  animation: cloud-move linear infinite;
+}
+
+.cloud::before,
+.cloud::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+}
+
+.cloud::before {
+  width: 50px;
+  height: 50px;
+  top: -25px;
+  left: 10px;
+}
+
+.cloud::after {
+  width: 60px;
+  height: 60px;
+  top: -30px;
+  right: 10px;
+}
+
+@keyframes cloud-move {
+  from {
+    transform: translateX(-100px);
+  }
+  to {
+    transform: translateX(calc(100vw + 100px));
+  }
+}
+
+.sun {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  background: radial-gradient(circle, #ffeb3b, #ffc107);
+  border-radius: 50%;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: sun-glow 3s ease-in-out infinite;
+  box-shadow: 0 0 50px rgba(255, 235, 59, 0.5);
+}
+
+@keyframes sun-glow {
+  0%, 100% {
+    transform: translateX(-50%) scale(1);
+    box-shadow: 0 0 50px rgba(255, 235, 59, 0.5);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.1);
+    box-shadow: 0 0 80px rgba(255, 235, 59, 0.8);
+  }
+}
+
+.thunder-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+  animation: thunder 0.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes thunder {
+  0%, 100% {
+    opacity: 0;
+  }
+  10%, 20%, 30%, 40%, 50% {
+    opacity: 1;
+  }
+  15%, 25%, 35%, 45% {
+    opacity: 0;
+  }
+}
